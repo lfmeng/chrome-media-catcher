@@ -7,7 +7,7 @@ class Translator {
   /**
    * 翻译单行文本
    * @param {string} text - 要翻译的文本
-   * @param {string} sourceLang - 源语言代码
+   * @param {string} sourceLang - 源语言代码（'auto' 表示自动检测）
    * @param {string} targetLang - 目标语言代码
    * @returns {Promise<string>} 翻译结果
    */
@@ -17,9 +17,13 @@ class Translator {
     }
 
     // 处理自动检测语言
-    const langPair = sourceLang === 'auto'
-      ? `${sourceLang}|${targetLang}`
-      : `${sourceLang}|${targetLang}`;
+    // 注意：MyMemory API 不支持 'auto'，需要使用 'autodetect'
+    let actualSourceLang = sourceLang;
+    if (sourceLang === 'auto' || sourceLang === 'AUTO') {
+      actualSourceLang = 'autodetect';
+    }
+
+    const langPair = `${actualSourceLang}|${targetLang}`;
 
     try {
       const url = `${this.apiEndpoint}?q=${encodeURIComponent(text)}&langpair=${langPair}`;

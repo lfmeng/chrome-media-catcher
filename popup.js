@@ -8,7 +8,6 @@ let selectedImages = new Set(); // 🔥 存储选中的图片索引
 let selectedVideos = new Set(); // 🔥 存储选中的视频索引
 let currentImageFilter = 'all'; // 🔥 当前图片类型筛选
 let streamGroupHelper = new StreamGroupHelper(); // 🔥 视频流分组助手
-let translator = null; // 🔥 翻译器实例
 
 // DOM 元素
 const tabButtons = document.querySelectorAll('.tab-button');
@@ -16,7 +15,6 @@ const tabPanels = {
   images: document.getElementById('images-panel'),
   videos: document.getElementById('videos-panel'),
   audios: document.getElementById('audios-panel'),
-  translator: document.getElementById('translator-panel')
 };
 const imageCount = document.getElementById('image-count');
 const videoCount = document.getElementById('video-count');
@@ -41,23 +39,9 @@ const imageTypeFilter = document.getElementById('image-type-filter');
 const downloadSelectedImagesBtn = document.getElementById('download-selected-images');
 const deleteSelectedImagesBtn = document.getElementById('delete-selected-images');
 
-// 🔥 翻译工具元素
-const sourceLangSelect = document.getElementById('source-lang');
-const targetLangSelect = document.getElementById('target-lang');
-const swapLangsBtn = document.getElementById('swap-langs');
-const sourceText = document.getElementById('source-text');
-const translationResult = document.getElementById('translation-result');
-const translateBtn = document.getElementById('translate-btn');
-const copyBtn = document.getElementById('copy-btn');
-const charCount = document.getElementById('char-count');
 
 // 初始化
 function init() {
-  // 🔥 初始化翻译器
-  if (typeof Translator !== 'undefined') {
-    translator = new Translator();
-  }
-
   setupEventListeners();
   loadCapturedData();
   checkCaptureStatus(); // 🔥 检查当前捕获状态
@@ -211,8 +195,14 @@ function setupEventListeners() {
     // 🔥 处理删除
     if (btn.classList.contains('delete')) {
       if (playerWrapper) {
-        const index = parseInt(playerWrapper.dataset.index);
-        deleteVideo(index);
+        const url = playerWrapper.dataset.url;
+        if (url) {
+          // 🔥 使用 URL 查找当前索引，避免删除后索引变化导致的问题
+          const index = capturedVideos.findIndex(v => normalizeVideoUrl(v.url) === normalizeVideoUrl(url));
+          if (index !== -1) {
+            deleteVideo(index);
+          }
+        }
       }
       return;
     }
@@ -246,48 +236,26 @@ function setupEventListeners() {
     } else if (btn.classList.contains('delete')) {
       if (gridItem) {
         // 流媒体音频
-        const index = parseInt(gridItem.dataset.index);
-        deleteMedia(index, 'audio');
+        const url = gridItem.dataset.url;
+        if (url) {
+          const index = capturedAudios.findIndex(a => a.url === url);
+          if (index !== -1) {
+            deleteMedia(index, 'audio');
+          }
+        }
       } else if (mediaItem) {
         // 普通音频
-        const index = parseInt(mediaItem.dataset.index);
-        deleteMedia(index, 'audio');
+        const url = mediaItem.querySelector('.media-url').textContent;
+        if (url) {
+          const index = capturedAudios.findIndex(a => a.url === url);
+          if (index !== -1) {
+            deleteMedia(index, 'audio');
+          }
+        }
       }
     }
   });
 
-  // 🔥 翻译工具事件监听器
-  if (sourceText && translateBtn) {
-    // 输入框字符计数
-    sourceText.addEventListener('input', () => {
-      const count = sourceText.value.length;
-      charCount.textContent = `${count} 字符`;
-
-      // 启用/禁用翻译按钮
-      translateBtn.disabled = count === 0;
-    });
-
-    // 翻译按钮
-    translateBtn.addEventListener('click', handleTranslate);
-
-    // 交换语言按钮
-    swapLangsBtn.addEventListener('click', () => {
-      const sourceValue = sourceLangSelect.value;
-      const targetValue = targetLangSelect.value;
-
-      // 如果源语言是自动检测，则不能交换
-      if (sourceValue === 'auto') {
-        alert('自动检测语言无法交换，请先选择具体语言');
-        return;
-      }
-
-      sourceLangSelect.value = targetValue;
-      targetLangSelect.value = sourceValue;
-    });
-
-    // 复制按钮
-    copyBtn.addEventListener('click', handleCopyTranslation);
-  }
 }
 
 // 切换 Tab
@@ -956,8 +924,14 @@ function updateImagesList() {
           <div class="grid-thumbnail" data-url="${img.url}" data-headers='${JSON.stringify(img.requestHeaders || {})}' data-load-id="${loadId}">
             <img src="${img.url}" alt="${fileName}" data-load-id="${loadId}" class="lazy-image">
             <div class="placeholder lazy-placeholder" style="display:none;">
-              <img src="../icons/placeholder-200x150.png" alt="图片加载失败" class="placeholder-image">
-              <span style="font-size:10px;margin-top:4px;">点击加载</span>
+              <svg class="placeholder-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="120" rx="12" fill="url(#pbg)"/>
+                <rect x="38" y="36" width="44" height="34" rx="4" stroke="white" stroke-width="2.5" fill="none" opacity="0.85"/>
+                <circle cx="49" cy="48" r="5" stroke="white" stroke-width="2" fill="none" opacity="0.85"/>
+                <path d="M38 64 L52 52 L62 62 L68 56 L82 68 L82 66 Q82 70 78 70 L42 70 Q38 70 38 66 Z" fill="white" opacity="0.5"/>
+                <text x="60" y="88" text-anchor="middle" fill="white" font-size="9" opacity="0.7">点击加载</text>
+                <defs><linearGradient id="pbg" x1="0" y1="0" x2="120" y2="120"><stop stop-color="#a8c0ff"/><stop offset="1" stop-color="#3f2b96"/></linearGradient></defs>
+              </svg>
             </div>
             <div class="grid-overlay">
               <button class="btn-icon preview" title="预览" data-url="${img.url}">
@@ -1087,6 +1061,7 @@ function createVideoElement(video) {
   videoElement.controls = true;
   videoElement.playsInline = true;
   videoElement.crossOrigin = 'anonymous';
+  videoElement.muted = true; // 🔥 默认静音
 
   // 设置 poster
   videoElement.poster = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23667eea'/%3E%3Ctext x='50' y='55' text-anchor='middle' fill='white' font-size='40'%3E▶%3C/text%3E%3C/svg%3E";
@@ -1387,6 +1362,8 @@ function showNotification(message, type = 'info') {
 // 删除视频
 function deleteVideo(index) {
   capturedVideos.splice(index, 1);
+  // 🔥 清空已渲染的视频缓存，强制完全重新渲染
+  renderedVideoUrls.clear();
   updateVideosList();
   saveCapturedData();
 }
@@ -1972,6 +1949,8 @@ function deleteMedia(index, type) {
     updateImagesList();
   } else if (type === 'video') {
     capturedVideos.splice(index, 1);
+    // 🔥 清空已渲染的视频缓存，强制完全重新渲染
+    renderedVideoUrls.clear();
     updateVideosList();
   } else if (type === 'audio') {
     capturedAudios.splice(index, 1);
@@ -2055,6 +2034,8 @@ function clearList(type) {
     updateImagesList();
   } else if (type === 'videos') {
     capturedVideos = [];
+    // 🔥 清空已渲染的视频缓存，强制完全重新渲染
+    renderedVideoUrls.clear();
     updateVideosList();
   } else if (type === 'audios') {
     capturedAudios = [];
@@ -2083,7 +2064,7 @@ async function loadImagePreview(placeholderElement) {
   const loadId = thumbnail.dataset.loadId;
 
   // 显示加载中
-  placeholderElement.innerHTML = '<span>⏳</span><span style="font-size:10px;margin-top:4px;">加载中...</span>';
+  placeholderElement.innerHTML = `<svg class="placeholder-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" rx="12" fill="url(#pld)"/><circle cx="60" cy="52" r="14" stroke="white" stroke-width="2.5" fill="none" opacity="0.8"><animateTransform attributeName="transform" type="rotate" from="0 60 52" to="360 60 52" dur="1s" repeatCount="indefinite"/></circle><path d="M54 52 L60 46 L66 52" stroke="white" stroke-width="2" fill="none" opacity="0.8" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="opacity" values="0.4;1;0.4" dur="1.5s" repeatCount="indefinite"/></path><text x="60" y="80" text-anchor="middle" fill="white" font-size="10" opacity="0.8">加载中...</text><defs><linearGradient id="pld" x1="0" y1="0" x2="120" y2="120"><stop stop-color="#667eea"/><stop offset="1" stop-color="#764ba2"/></linearGradient></defs></svg>`;
 
   try {
     // 通过 background script 获取图片
@@ -2134,7 +2115,7 @@ async function loadImagePreview(placeholderElement) {
       throw new Error(response?.error || '加载失败');
     }
   } catch (error) {
-    placeholderElement.innerHTML = '<span>❌</span><span style="font-size:10px;margin-top:4px;">加载失败</span>';
+    placeholderElement.innerHTML = `<svg class="placeholder-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" rx="12" fill="url(#perr)"/><circle cx="60" cy="48" r="16" stroke="white" stroke-width="2" fill="none" opacity="0.8"/><path d="M52 40 L68 56 M68 40 L52 56" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/><text x="60" y="80" text-anchor="middle" fill="white" font-size="9" opacity="0.7">加载失败</text><text x="60" y="94" text-anchor="middle" fill="white" font-size="8" opacity="0.5">点击重试</text><defs><linearGradient id="perr" x1="0" y1="0" x2="120" y2="120"><stop stop-color="#f093fb"/><stop offset="1" stop-color="#f5576c"/></linearGradient></defs></svg>`;
   }
 }
 
@@ -2336,155 +2317,6 @@ function filterIncompleteVideos(videos) {
     // 返回 true 表示保留（不是不完整的）
     return !isIncomplete;
   });
-}
-
-// 🔥 翻译工具函数
-
-/**
- * 处理翻译按钮点击
- */
-async function handleTranslate() {
-  const text = sourceText.value.trim();
-
-  if (!text) {
-    alert('请输入要翻译的文本');
-    return;
-  }
-
-  if (!translator) {
-    alert('翻译器未初始化，请刷新页面重试');
-    return;
-  }
-
-  const sourceLang = sourceLangSelect.value;
-  const targetLang = targetLangSelect.value;
-
-  // 禁用翻译按钮
-  translateBtn.disabled = true;
-  translateBtn.textContent = '翻译中...';
-
-  // 添加加载状态
-  translationResult.classList.add('translating');
-
-  try {
-    // 检查是否为多行文本
-    const lines = text.split('\n').filter(line => line.trim());
-    const isMultiLine = lines.length > 1;
-
-
-    if (isMultiLine) {
-      // 多行文本：逐行翻译
-
-      const translatedLines = await translator.translateLines(
-        lines,
-        sourceLang,
-        targetLang,
-        (progress) => {
-        }
-      );
-
-
-      // 显示翻译结果（原文+译文）
-      displayTranslationResult(lines, translatedLines);
-    } else {
-      // 单行文本：直接翻译
-
-      const translated = await translator.translate(text, sourceLang, targetLang);
-
-      // 显示翻译结果
-      translationResult.innerHTML = '<div class="translation-line">' + translated + '</div>';
-      translationResult.classList.remove('translating');
-
-      // 显示复制按钮
-      copyBtn.style.display = 'flex';
-    }
-
-
-  } catch (error) {
-
-    translationResult.innerHTML =
-      '<div class="translation-error">' +
-      '翻译失败：' + error.message +
-      '</div>';
-    translationResult.classList.remove('translating');
-  } finally {
-    // 恢复翻译按钮
-    translateBtn.disabled = false;
-    translateBtn.innerHTML =
-      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="margin-right: 4px;">' +
-        '<path d="M4.5 2h7A2.5 2.5 0 0 1 14 4.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 2 11.5v-7A2.5 2.5 0 0 1 4.5 2z"/>' +
-      '</svg>' +
-      '翻译';
-  }
-}
-
-/**
- * 显示翻译结果（原文+译文格式）
- * @param {string[]} originalLines - 原文行数组
- * @param {string[]} translatedLines - 译文行数组
- */
-function displayTranslationResult(originalLines, translatedLines) {
-
-  let html = '';
-
-  for (let i = 0; i < originalLines.length; i++) {
-    const original = originalLines[i];
-    const translated = translatedLines[i];
-
-
-    html += '<div class="translation-line">';
-    html += '<div class="original-line">' + escapeHtml(original) + '</div>';
-    html += '<div class="translated-line">' + escapeHtml(translated) + '</div>';
-    html += '</div>';
-  }
-
-
-  translationResult.innerHTML = html;
-  translationResult.classList.remove('translating');
-
-  // 显示复制按钮
-  copyBtn.style.display = 'flex';
-
-}
-
-/**
- * 复制翻译结果
- */
-async function handleCopyTranslation() {
-  const result = translationResult.textContent;
-
-  if (!result || result.trim() === '翻译结果将显示在这里') {
-    alert('没有可复制的翻译结果');
-    return;
-  }
-
-  try {
-    await navigator.clipboard.writeText(result);
-
-    // 临时更改按钮文本
-    const originalText = copyBtn.innerHTML;
-    copyBtn.innerHTML = '✓ 已复制';
-    copyBtn.style.background = '#48bb78';
-
-    setTimeout(() => {
-      copyBtn.innerHTML = originalText;
-      copyBtn.style.background = '#48bb78';
-    }, 2000);
-
-  } catch (error) {
-    alert('复制失败，请手动复制');
-  }
-}
-
-/**
- * 转义HTML特殊字符
- * @param {string} text - 要转义的文本
- * @returns {string} 转义后的文本
- */
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 // 初始化
