@@ -48,6 +48,65 @@
     }
   }
 
+  // 🔥 待投递队列：popup 未打开时暂存捕获结果，popup 打开后通过 syncRequest 补投
+  // 区分"已捕获"(capturedUrls)与"已投递"(本队列)，修复"先浏览后开 popup 列表为空"的问题
+  let pendingMedia = new Map(); // url -> {type, media}
+  const PENDING_MEDIA_LIMIT = 300;
+
+  function sendMediaToPopup(type, media) {
+    if (!media || !media.url) {
+      return;
+    }
+    // 先 delete 再 set：天然去重，且重新插入移到 Map 末尾（保持插入序）
+    pendingMedia.delete(media.url);
+    pendingMedia.set(media.url, { type, media });
+
+    // 防止无限增长：超限时丢弃最旧的
+    if (pendingMedia.size > PENDING_MEDIA_LIMIT) {
+      const oldestKey = pendingMedia.keys().next().value;
+      pendingMedia.delete(oldestKey);
+    }
+
+    deliverPending({ type, media });
+  }
+
+  // 🔥 投递单条媒体：只有收到 popup 的 ACK 才移出补投队列，
+  // 任何失败（popup 未打开/中途关闭/扩展上下文失效）都会重新入队等待下次补投
+  function deliverPending(entry) {
+    const requeue = () => {
+      pendingMedia.delete(entry.media.url);
+      pendingMedia.set(entry.media.url, entry);
+      if (pendingMedia.size > PENDING_MEDIA_LIMIT) {
+        const oldestKey = pendingMedia.keys().next().value;
+        pendingMedia.delete(oldestKey);
+      }
+    };
+
+    try {
+      if (!chrome.runtime || !chrome.runtime.id) {
+        return; // 扩展上下文已失效，保留队列（无法投递）
+      }
+      chrome.runtime.sendMessage(
+        { action: 'capturedMedia', type: entry.type, media: entry.media },
+        (response) => {
+          if (chrome.runtime.lastError) {
+            // popup 未打开/无接收端：保留在补投队列
+            requeue();
+            return;
+          }
+          if (response && response.ack) {
+            pendingMedia.delete(entry.media.url);
+          } else {
+            // 收到响应但无 ACK：保留等待下次补投
+            requeue();
+          }
+        }
+      );
+    } catch (error) {
+      // Extension Context 已失效等异常：保留队列
+    }
+  }
+
   // 🔥 默认自动捕获配置
   const AUTO_CAPTURE_ON_LOAD = true; // 页面加载时自动捕获
 
@@ -487,60 +546,27 @@
     // 🔥 获取请求头信息
     const requestHeaders = mediaRequestHeaders.get(url);
 
-    // 🔥 尝试获取图片大小（使用 no-cors 模式避免 CORS 错误）
-    fetch(url, { mode: 'no-cors' })
-      .then(response => {
-        // no-cors 模式下无法读取响应头，但至少不产生 CORS 错误
-        const media = {
-          url: url,
-          type: contentType || 'image/jpeg',
-          size: '未知大小',
-          timestamp: Date.now(),
-          // 🔥 添加请求头信息（用于下载时的权限验证）
-          requestHeaders: requestHeaders ? {
-            referer: requestHeaders.referer,
-            userAgent: requestHeaders.userAgent,
-            cookie: requestHeaders.cookie
-          } : null
-        };
+    // 🔥 直接构造媒体对象并发送，不再 fetch 请求
+    // 之前此处使用 fetch(url, { mode: 'no-cors' }) 试图获取大小，但：
+    // 1) no-cors 模式返回 opaque response，无法读取任何响应头，size 始终为硬编码的"未知大小"；
+    // 2) 该 fetch 会对验证码等动态接口（如 Discuz 的 misc.php?mod=seccode）发起重复请求，
+    //    触发服务器刷新验证码，导致页面显示的验证码与 session 中不一致，造成"验证码不匹配"。
+    // 因此移除该 fetch，直接发送媒体信息即可。
+    const media = {
+      url: url,
+      type: contentType || 'image/jpeg',
+      size: '未知大小',
+      timestamp: Date.now(),
+      // 🔥 添加请求头信息（用于下载时的权限验证）
+      requestHeaders: requestHeaders ? {
+        referer: requestHeaders.referer,
+        userAgent: requestHeaders.userAgent,
+        cookie: requestHeaders.cookie
+      } : null
+    };
 
-        // 发送到 popup（忽略错误，因为popup可能未打开）
-        safeSendMessage({
-          action: 'capturedMedia',
-          type: 'image',
-          media: media
-        }, () => {
-          // 忽略"没有消息接收器"的错误
-          if (chrome.runtime.lastError) {
-            // 静默处理 - popup可能只是没有打开
-          }
-        });
-      })
-      .catch(err => {
-        // 即使 fetch 失败，仍然捕获图片
-        const media = {
-          url: url,
-          type: contentType || 'image/jpeg',
-          size: '未知大小',
-          timestamp: Date.now(),
-          // 🔥 添加请求头信息（用于下载时的权限验证）
-          requestHeaders: requestHeaders ? {
-            referer: requestHeaders.referer,
-            userAgent: requestHeaders.userAgent,
-            cookie: requestHeaders.cookie
-          } : null
-        };
-
-        safeSendMessage({
-          action: 'capturedMedia',
-          type: 'image',
-          media: media
-        }, () => {
-          if (chrome.runtime.lastError) {
-            // 静默处理
-          }
-        });
-      });
+    // 🔥 发送到 popup（popup 未打开时自动暂存到补投队列）
+    sendMediaToPopup('image', media);
   }
 
   // 捕获音频
@@ -553,61 +579,25 @@
     // 🔥 获取请求头信息
     const requestHeaders = mediaRequestHeaders.get(url);
 
-    // 🔥 尝试获取音频大小（使用 no-cors 模式避免 CORS 错误）
-    fetch(url, { mode: 'no-cors' })
-      .then(response => {
-        let audioType = contentType || detectAudioType(url);
+    // 🔥 直接构造媒体对象并发送，不再 fetch 请求
+    // （同 captureImage：no-cors fetch 读不到大小，且会对验证码等动态接口造成重复请求）
+    let audioType = contentType || detectAudioType(url);
 
-        const media = {
-          url: url,
-          type: audioType,
-          size: '未知大小',
-          timestamp: Date.now(),
-          // 🔥 添加请求头信息（用于下载时的权限验证）
-          requestHeaders: requestHeaders ? {
-            referer: requestHeaders.referer,
-            userAgent: requestHeaders.userAgent,
-            cookie: requestHeaders.cookie
-          } : null
-        };
+    const media = {
+      url: url,
+      type: audioType,
+      size: '未知大小',
+      timestamp: Date.now(),
+      // 🔥 添加请求头信息（用于下载时的权限验证）
+      requestHeaders: requestHeaders ? {
+        referer: requestHeaders.referer,
+        userAgent: requestHeaders.userAgent,
+        cookie: requestHeaders.cookie
+      } : null
+    };
 
-        // 发送到 popup（忽略错误，因为popup可能未打开）
-        safeSendMessage({
-          action: 'capturedMedia',
-          type: 'audio',
-          media: media
-        }, () => {
-          if (chrome.runtime.lastError) {
-            // 静默处理
-          }
-        });
-      })
-      .catch(err => {
-        let audioType = contentType || detectAudioType(url);
-
-        const media = {
-          url: url,
-          type: audioType,
-          size: '未知大小',
-          timestamp: Date.now(),
-          // 🔥 添加请求头信息（用于下载时的权限验证）
-          requestHeaders: requestHeaders ? {
-            referer: requestHeaders.referer,
-            userAgent: requestHeaders.userAgent,
-            cookie: requestHeaders.cookie
-          } : null
-        };
-
-        safeSendMessage({
-          action: 'capturedMedia',
-          type: 'audio',
-          media: media
-        }, () => {
-          if (chrome.runtime.lastError) {
-            // 静默处理
-          }
-        });
-      });
+    // 🔥 发送到 popup（popup 未打开时自动暂存到补投队列）
+    sendMediaToPopup('audio', media);
   }
 
   // 捕获视频
@@ -620,61 +610,25 @@
     // 🔥 获取请求头信息
     const requestHeaders = mediaRequestHeaders.get(url);
 
-    // 🔥 尝试获取视频大小（使用 no-cors 模式避免 CORS 错误）
-    fetch(url, { mode: 'no-cors' })
-      .then(response => {
-        let videoType = contentType || detectVideoType(url);
+    // 🔥 直接构造媒体对象并发送，不再 fetch 请求
+    // （同 captureImage：no-cors fetch 读不到大小，且会对验证码等动态接口造成重复请求）
+    let videoType = contentType || detectVideoType(url);
 
-        const media = {
-          url: url,
-          type: videoType,
-          size: '未知大小',
-          timestamp: Date.now(),
-          // 🔥 添加请求头信息（用于下载时的权限验证）
-          requestHeaders: requestHeaders ? {
-            referer: requestHeaders.referer,
-            userAgent: requestHeaders.userAgent,
-            cookie: requestHeaders.cookie
-          } : null
-        };
+    const media = {
+      url: url,
+      type: videoType,
+      size: '未知大小',
+      timestamp: Date.now(),
+      // 🔥 添加请求头信息（用于下载时的权限验证）
+      requestHeaders: requestHeaders ? {
+        referer: requestHeaders.referer,
+        userAgent: requestHeaders.userAgent,
+        cookie: requestHeaders.cookie
+      } : null
+    };
 
-        // 发送到 popup（忽略错误，因为popup可能未打开）
-        safeSendMessage({
-          action: 'capturedMedia',
-          type: 'video',
-          media: media
-        }, () => {
-          if (chrome.runtime.lastError) {
-            // 静默处理
-          }
-        });
-      })
-      .catch(err => {
-        let videoType = contentType || detectVideoType(url);
-
-        const media = {
-          url: url,
-          type: videoType,
-          size: '未知大小',
-          timestamp: Date.now(),
-          // 🔥 添加请求头信息（用于下载时的权限验证）
-          requestHeaders: requestHeaders ? {
-            referer: requestHeaders.referer,
-            userAgent: requestHeaders.userAgent,
-            cookie: requestHeaders.cookie
-          } : null
-        };
-
-        safeSendMessage({
-          action: 'capturedMedia',
-          type: 'video',
-          media: media
-        }, () => {
-          if (chrome.runtime.lastError) {
-            // 静默处理
-          }
-        });
-      });
+    // 🔥 发送到 popup（popup 未打开时自动暂存到补投队列）
+    sendMediaToPopup('video', media);
   }
 
   // 🔥 根据扩展名检测视频类型（恢复所有格式）
@@ -793,6 +747,14 @@
       } else if (type === 'image' && isCapturingImages) {
         captureImage(url, null, false);
       }
+    } else if (message.action === 'syncRequest') {
+      // 🔥 popup 打开，补投 popup 关闭期间暂存的媒体
+      const items = Array.from(pendingMedia.values());
+      pendingMedia.clear();
+      items.forEach(({ type, media }) => {
+        deliverPending({ type, media });
+      });
+      sendResponse({ success: true, count: items.length });
     }
 
     return true; // 保持消息通道开放

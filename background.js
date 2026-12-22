@@ -44,8 +44,6 @@ chrome.webRequest.onHeadersReceived.addListener(
 
       const contentType = details.responseHeaders?.find(h => h.name.toLowerCase() === 'content-type')?.value;
 
-      console.log('🔍 检测请求:', details.url, contentType);
-
       let mediaType = null;
 
       // 🔥 首先通过 Content-Type 判断（最准确）
@@ -57,14 +55,20 @@ chrome.webRequest.onHeadersReceived.addListener(
           mediaType = 'image';
           console.log('✅ 通过 Content-Type 识别为图片:', contentType);
         }
-        // 音频类型（包括流媒体）
-        else if (contentTypeLower.startsWith('audio/') ||
-                 contentTypeLower.includes('mpegurl') ||  // HLS
+        // 🔥 流媒体清单（HLS/DASH）归为视频：修复 m3u8 被误判为音频、
+        // 导致视频列表看不到流媒体的问题。部分服务器将 m3u8 标记为
+        // audio/mpegurl，因此必须在 audio/ 前缀之前判断
+        else if (contentTypeLower.includes('mpegurl') ||  // HLS (application/x-mpegURL 等)
                  contentTypeLower.includes('dash+xml')) {  // DASH
+          mediaType = 'video';
+          console.log('✅ 通过 Content-Type 识别为流媒体清单(视频):', contentType);
+        }
+        // 音频类型
+        else if (contentTypeLower.startsWith('audio/')) {
           mediaType = 'audio';
           console.log('✅ 通过 Content-Type 识别为音频:', contentType);
         }
-        // 视频类型（不包含流媒体）
+        // 视频类型
         else if (contentTypeLower.startsWith('video/')) {
           mediaType = 'video';
           console.log('✅ 通过 Content-Type 识别为视频:', contentType);
@@ -93,7 +97,6 @@ chrome.webRequest.onHeadersReceived.addListener(
       if (mediaType) {
         // 🔥 检查是否为流媒体分片文件，如果是则跳过（video 和 audio 都检查）
         if ((mediaType === 'video' || mediaType === 'audio') && isStreamSegment(details.url)) {
-          console.log('🚫 过滤流媒体分片文件:', details.url, '类型:', mediaType);
           return { cancel: false };
         }
 
@@ -107,17 +110,14 @@ chrome.webRequest.onHeadersReceived.addListener(
 
             // 如果基础名称已存在，跳过（去重视频/音频）
             if (capturedM3u8Names.has(baseName)) {
-              console.log('🚫 过滤重复的 m3u8:', details.url, '基础名称:', baseName);
               return { cancel: false };
             }
 
             // 记录基础名称
             capturedM3u8Names.add(baseName);
             capturedM3u8Bases.add(baseUrl);
-            console.log('📝 记录 m3u8 基础路径:', baseUrl, '基础名称:', baseName);
           } else if (details.url.toLowerCase().includes('.mpd')) {
             capturedMpdBases.add(baseUrl);
-            console.log('📝 记录 mpd 基础路径:', baseUrl);
           }
         }
 
@@ -205,7 +205,6 @@ function isImageUrl(url) {
 
   for (const ext of videoExtensions) {
     if (urlLower.includes(ext)) {
-      console.log('❌ Background: 过滤视频文件:', ext, url);
       return false;
     }
   }
@@ -227,14 +226,12 @@ function isImageUrl(url) {
 
   for (const ext of nonImageExtensions) {
     if (urlLower.includes(ext)) {
-      console.log('❌ Background: 过滤非图片文件:', ext, url);
       return false;
     }
   }
 
   // 🔥 特殊域名处理 - Twitter/X 图片
   if (urlLower.includes('pbs.twimg.com') || urlLower.includes('twimg.com')) {
-    console.log('✅ Background: 检测到 Twitter 域名，直接识别为图片');
     return true;
   }
 
@@ -245,27 +242,18 @@ function isImageUrl(url) {
     const typeParam = urlObj.searchParams.get('type');
     const extParam = urlObj.searchParams.get('ext');
 
-    console.log('🔍 检查图片 URL:', url);
-    console.log('  - format:', formatParam);
-    console.log('  - type:', typeParam);
-    console.log('  - ext:', extParam);
-
     const imageFormats = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif', 'apng', 'tiff', 'tif', 'psd', 'raw', 'heif', 'heic', 'jxl'];
 
     if (formatParam && imageFormats.includes(formatParam.toLowerCase())) {
-      console.log('✅ 通过 format 参数识别为图片');
       return true;
     }
     if (typeParam && imageFormats.includes(typeParam.toLowerCase())) {
-      console.log('✅ 通过 type 参数识别为图片');
       return true;
     }
     if (extParam && imageFormats.includes(extParam.toLowerCase())) {
-      console.log('✅ 通过 ext 参数识别为图片');
       return true;
     }
   } catch (e) {
-    console.log('❌ URL 解析失败:', e, url);
     // URL 解析失败，继续其他检测
   }
 
@@ -277,12 +265,7 @@ function isImageUrl(url) {
     '.pgm', '.ppm', '.bpg', '.flif', '.pict', '.tga', '.ilbm', '.iff'
   ];
 
-  const hasExtension = imageExtensions.some(ext => urlLower.includes(ext));
-  if (hasExtension) {
-    console.log('✅ 通过文件扩展名识别为图片');
-  }
-
-  return hasExtension;
+  return imageExtensions.some(ext => urlLower.includes(ext));
 }
 
 // 🔥 流媒体分片过滤辅助函数
@@ -315,7 +298,6 @@ function isStreamSegment(url) {
     const regex = new RegExp(`${ext.replace('.', '\\.')}$`, 'i');
 
     if (regex.test(urlLower) || urlLower.includes(`${ext}?`)) {
-      console.log('🔍 识别为分片文件:', url, '扩展名:', ext);
       return true;
     }
   }
@@ -398,7 +380,6 @@ function belongsToStream(url) {
         const basePath = baseObj.pathname;
 
         if (urlPath.startsWith(basePath) && urlObj.host === baseObj.host) {
-          console.log('🔗 分片属于 m3u8:', url);
           return true;
         }
       } catch (e) {
@@ -413,7 +394,6 @@ function belongsToStream(url) {
         const basePath = baseObj.pathname;
 
         if (urlPath.startsWith(basePath) && urlObj.host === baseObj.host) {
-          console.log('🔗 分片属于 mpd:', url);
           return true;
         }
       } catch (e) {
@@ -434,6 +414,13 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log('📨 收到消息:', message);
+
+  // 🔥 capturedMedia 由 popup ACK 确认投递，background 不应答。
+  // 否则下面的兜底 {success:true} 会抢先应答，让 content script 误以为
+  // 投递成功，补投队列永远清不掉
+  if (message.action === 'capturedMedia') {
+    return false;
+  }
 
   if (message.action === 'getCaptureStatus') {
     sendResponse(captureState);
@@ -557,11 +544,15 @@ async function handleFetchBlob(message, sendResponse) {
 }
 
 // 🔥 处理文件下载（绕过CORS）
+// 🔥 MV3 实测确认：Service Worker 中 URL.createObjectURL 不存在（undefined），
+// 旧实现 fetch→blob→createObjectURL 必然抛 TypeError，导致每次都走"无请求头
+// 降级下载"。改用 chrome.downloads.download 的 headers 参数原生携带认证头：
+// 下载由浏览器下载栈发起，不受 CORS 限制，且不需要 blob。
 async function handleDownloadFile(message, sendResponse) {
-  const { url, requestHeaders } = message;
+  const { url, requestHeaders, saveAs, filenamePrefix } = message;
 
   console.log('📥 Background下载文件:', url);
-  console.log('🔐 原始请求头:', requestHeaders);
+  console.log('🔐 请求头信息:', requestHeaders);
 
   // 从URL中提取文件名
   let fileName = 'download';
@@ -589,14 +580,17 @@ async function handleDownloadFile(message, sendResponse) {
     fileName = `download_${Date.now()}`;
   }
 
-  try {
-    // 🔥 获取当前标签页的完整 Cookie
-    let fullCookie = requestHeaders?.cookie || '';
+  // 🔥 批量下载：序号前缀保证文件在下载目录中按列表顺序排列
+  if (filenamePrefix) {
+    fileName = filenamePrefix + fileName;
+  }
 
-    // 如果 URL 是微博等需要 HttpOnly Cookie 的网站，通过 Chrome API 获取完整 Cookie
+  try {
+    // 🔥 获取完整 Cookie（含 HttpOnly，需通过 cookies API）
+    // 🔥 按 URL 匹配（与真实请求将要携带的 Cookie 完全一致，且对 IP 主机可靠）
+    let fullCookie = requestHeaders?.cookie || '';
     try {
-      const urlObj = new URL(url);
-      const cookies = await chrome.cookies.getAll({ domain: urlObj.hostname });
+      const cookies = await chrome.cookies.getAll({ url: url });
 
       if (cookies && cookies.length > 0) {
         fullCookie = cookies.map(c => `${c.name}=${c.value}`).join('; ');
@@ -606,94 +600,84 @@ async function handleDownloadFile(message, sendResponse) {
       console.warn('获取 Cookie 失败:', err);
     }
 
-    // 🔥 构建完整的请求头
-    const headers = {};
-
-    // 添加 Referer
-    if (requestHeaders?.referer) {
-      headers['Referer'] = requestHeaders.referer;
+    // 🔥 构建 downloads API 的 headers（数组形式，原生随下载请求发送）
+    // 🔥 实测（Chrome 156）：Cookie 头会随下载请求发送（认证场景的关键）；
+    // Referer / User-Agent 属于受保护头，会被 Chrome 剥离 —— 防盗链依赖
+    // Referer 的站点仍可能 403，这是 downloads API 的平台限制
+    const downloadHeaders = [];
+    if (requestHeaders?.referer && /^https?:/i.test(requestHeaders.referer)) {
+      downloadHeaders.push({ name: 'Referer', value: requestHeaders.referer });
     }
-
-    // 添加 User-Agent
     if (requestHeaders?.userAgent) {
-      headers['User-Agent'] = requestHeaders.userAgent;
+      downloadHeaders.push({ name: 'User-Agent', value: requestHeaders.userAgent });
     }
-
-    // 添加 Cookie
     if (fullCookie) {
-      headers['Cookie'] = fullCookie;
+      downloadHeaders.push({ name: 'Cookie', value: fullCookie });
     }
 
-    console.log('🔐 实际请求头:', headers);
+    console.log('🔐 实际下载请求头:', downloadHeaders);
 
-    // 使用fetch下载（background script不受CORS限制）
-    const response = await fetch(url, {
-      headers: headers
-    });
+    const doDownload = (opts, onDone) => {
+      chrome.downloads.download(opts, (downloadId) => {
+        if (chrome.runtime.lastError) {
+          onDone(null, chrome.runtime.lastError.message);
+        } else {
+          onDone(downloadId, null);
+        }
+      });
+    };
 
-    console.log('📊 响应状态:', response.status, response.statusText);
-    console.log('📊 响应类型:', response.headers.get('Content-Type'));
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const blob = await response.blob();
-    console.log('✅ Blob 类型:', blob.type, '大小:', blob.size);
-
-    // 创建Blob URL
-    const blobUrl = URL.createObjectURL(blob);
-
-    // 使用chrome.downloads.download下载
-    chrome.downloads.download({
-      url: blobUrl,
+    // 首选：带认证头下载
+    // 🔥 conflictAction: uniquify —— 批量下载时同名文件自动加序号，不互相覆盖
+    // 🔥 headers 为空时不传该字段（空数组会被 Chrome 拒绝，触发无谓的降级）
+    const downloadOpts = {
+      url: url,
       filename: fileName,
-      saveAs: true
-    }, (downloadId) => {
-      if (chrome.runtime.lastError) {
-        console.error('❌ 下载失败:', chrome.runtime.lastError);
-        sendResponse({
-          success: false,
-          error: chrome.runtime.lastError.message
-        });
-      } else {
-        console.log('✅ 下载成功:', fileName);
-
-        // 清理Blob URL（延迟执行，确保下载开始）
-        setTimeout(() => {
-          URL.revokeObjectURL(blobUrl);
-        }, 5000);
-
+      saveAs: saveAs !== false,
+      conflictAction: 'uniquify'
+    };
+    if (downloadHeaders.length > 0) {
+      downloadOpts.headers = downloadHeaders;
+    }
+    doDownload(downloadOpts, (downloadId, error) => {
+      if (downloadId !== null) {
+        console.log('✅ 下载成功（带认证头）:', fileName);
         sendResponse({
           success: true,
           filename: fileName,
           downloadId: downloadId
         });
+        return;
       }
+
+      // 降级：不带 headers 再试一次（个别情况下自定义 UA 头会被拒绝）
+      console.warn('⚠️ 带头下载失败，降级重试:', error);
+      doDownload({
+        url: url,
+        filename: fileName,
+        saveAs: saveAs !== false,
+        conflictAction: 'uniquify'
+      }, (downloadId2, error2) => {
+        if (downloadId2 !== null) {
+          sendResponse({
+            success: true,
+            filename: fileName,
+            downloadId: downloadId2,
+            note: '降级下载（未使用请求头）'
+          });
+        } else {
+          sendResponse({
+            success: false,
+            error: error2
+          });
+        }
+      });
     });
   } catch (error) {
-    console.error('❌ Fetch失败:', error);
-
-    // 降级方案：直接使用chrome.downloads.download（不带请求头）
-    console.log('🔄 降级到直接下载');
-    chrome.downloads.download({
-      url: url,
-      filename: fileName,
-      saveAs: true
-    }, (downloadId) => {
-      if (chrome.runtime.lastError) {
-        sendResponse({
-          success: false,
-          error: chrome.runtime.lastError.message
-        });
-      } else {
-        sendResponse({
-          success: true,
-          filename: fileName,
-          downloadId: downloadId,
-          note: '降级下载（未使用请求头）'
-        });
-      }
+    console.error('❌ 下载失败:', error);
+    sendResponse({
+      success: false,
+      error: error.message
     });
   }
 }

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>媒体资源捕获器</title>
   <link rel="stylesheet" href="popup.css">
-  <!-- hls.js 库用于播放 HLS 流媒体 -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <!-- hls.js 库用于播放 HLS 流媒体（Manifest V3 禁止加载远程脚本，必须本地打包） -->
+  <script src="hls.min.js"></script>
 </head>
 <body>
   <div class="container">
@@ -23,6 +23,7 @@
         </svg>
         图片
         <span class="count" id="image-count">0</span>
+        <span class="pending-badge" id="image-pending" style="display:none;"></span>
       </button>
       <button class="tab-button" data-tab="videos">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -45,31 +46,51 @@
     <div class="tab-content">
       <!-- Images Tab -->
       <div class="tab-panel active" id="images-panel">
-        <div class="toolbar">
-          <button class="btn btn-primary" id="capture-images">
-            开始捕获
-          </button>
-          <select class="filter-select" id="image-type-filter">
-            <option value="all">全部类型</option>
-            <option value="jpeg">JPEG</option>
-            <option value="png">PNG</option>
-            <option value="gif">GIF</option>
-            <option value="webp">WebP</option>
-            <option value="svg">SVG</option>
-            <option value="ico">ICO</option>
-          </select>
-          <button class="btn btn-secondary" id="download-selected-images">
-            下载选中
-          </button>
-          <button class="btn btn-secondary" id="download-all-images">
-            下载ZIP
-          </button>
-          <button class="btn btn-danger" id="delete-selected-images">
-            删除选中
-          </button>
-          <button class="btn btn-secondary" id="clear-images">
-            清空列表
-          </button>
+        <div class="toolbar toolbar-rows">
+          <div class="toolbar-row">
+            <button class="btn btn-primary" id="capture-images">
+              开始捕获
+            </button>
+            <select class="filter-select" id="image-type-filter">
+              <option value="all">全部类型</option>
+              <option value="content">内容图片</option>
+              <option value="gif">动图/GIF</option>
+              <option value="icon">图标/Logo</option>
+              <option value="avatar">头像/封面</option>
+            </select>
+            <button class="btn btn-secondary" id="clear-images">
+              清空列表
+            </button>
+          </div>
+          <div class="toolbar-row">
+            <button class="btn btn-secondary" id="download-selected-images">
+              下载选中
+            </button>
+            <button class="btn btn-secondary" id="download-all-images">
+              全部下载
+            </button>
+            <button class="btn btn-danger" id="delete-selected-images">
+              删除选中
+            </button>
+            <button class="btn btn-secondary" id="dedup-images">
+              🔍 查重
+            </button>
+          </div>
+        </div>
+        <!-- 🔥 重复图片分析面板（分析结果 + 分组管理：推荐/隐藏/恢复/疑似确认） -->
+        <div class="dedup-panel" id="dedup-panel" style="display:none;">
+          <div class="dedup-header">
+            <span id="dedup-summary">重复图片分析</span>
+            <button class="btn-icon dedup-close" id="dedup-close" title="收起面板">&times;</button>
+          </div>
+          <div id="dedup-groups"></div>
+          <div id="dedup-suspects"></div>
+          <div id="dedup-notes"></div>
+        </div>
+        <div class="select-all-container">
+          <input type="checkbox" id="select-all-images" class="select-all-checkbox">
+          <label for="select-all-images" class="select-all-label">全选图片</label>
+          <span class="select-all-label">已选 <span id="selected-count">0</span> 张</span>
         </div>
         <div class="media-list" id="images-list">
           <div class="empty-state">
@@ -85,7 +106,7 @@
             开始捕获
           </button>
           <button class="btn btn-secondary" id="download-all-videos">
-            下载ZIP
+            全部下载
           </button>
           <button class="btn btn-secondary" id="clear-videos">
             清空列表
@@ -105,7 +126,7 @@
             开始捕获
           </button>
           <button class="btn btn-secondary" id="download-all-audios">
-            下载ZIP
+            全部下载
           </button>
           <button class="btn btn-secondary" id="clear-audios">
             清空列表
@@ -121,13 +142,13 @@
     </div>
   </div>
 
-  <!-- 🔥 视频播放器模态框 -->
+  <!-- 🔥 视频播放器模态框（注意：MV3 CSP 禁止内联事件处理器，关闭行为在 popup.js 中绑定） -->
   <div class="video-modal" id="videoModal">
-    <div class="modal-overlay" onclick="closeVideoModal()"></div>
+    <div class="modal-overlay" id="videoModalOverlay"></div>
     <div class="modal-content">
       <div class="modal-header">
         <h3>视频预览</h3>
-        <button class="modal-close" onclick="closeVideoModal()">&times;</button>
+        <button class="modal-close" id="videoModalCloseBtn">&times;</button>
       </div>
       <div class="modal-body">
         <video id="videoPlayer" controls controlsList="nodownload">
@@ -153,6 +174,9 @@
   <script src="jszip.min.js"></script>
   <script src="stream-downloader.js"></script>
   <script src="stream-group-helper.js"></script>
+  <script src="image-classifier.js"></script>
+  <script src="src/image-dedup.js"></script>
+  <script src="src/image-quality.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
