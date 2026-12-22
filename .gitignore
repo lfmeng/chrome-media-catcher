@@ -63,3 +63,7 @@ final-*.html
 # Backup files
 *.backup
 *.bak
+
+# Tool runtime dirs
+.v2c/
+.video_agent/
