@@ -95,7 +95,8 @@ mkdir -p "$CONFIG_DIR"
 
 # 复制配置文件（使用通配符，允许任何扩展ID）
 CONFIG_FILE="$PROJECT_DIR/native_host/com.chrome.media.catcher.ffmpeg.json"
-cp "$CONFIG_FILE" "$CONFIG_DIR/com.chrome.media.catcher.ffmpeg.json"
+HOST_SCRIPT="$PROJECT_DIR/native_host/ffmpeg_host.py"
+sed "s|__FFMPEG_HOST_PATH__|$HOST_SCRIPT|g" "$CONFIG_FILE" > "$CONFIG_DIR/com.chrome.media.catcher.ffmpeg.json"
 
 echo "✅ Native Host配置文件已安装"
 

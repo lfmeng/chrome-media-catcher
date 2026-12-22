@@ -1,7 +1,7 @@
 {
   "name": "com.chrome.media.catcher.ffmpeg",
   "description": "Chrome Media Catcher - FFmpeg Native Host",
-  "path": "~/Public/code/vue/chrome-media-catcher/native_host/ffmpeg_host.py",
+  "path": "__FFMPEG_HOST_PATH__",
   "type": "stdio",
   "allowed_origins": [
     "chrome-extension://*/"

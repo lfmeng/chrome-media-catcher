@@ -37,7 +37,7 @@ python3 --version
 
 1. 下载或克隆项目
    ```bash
-   cd ~/Public/code/vue/chrome-media-catcher
+   cd chrome-media-catcher
    ```
 
 2. 打开 Chrome 浏览器，访问：
@@ -51,7 +51,7 @@ python3 --version
 
 5. 选择项目目录：
    ```
-   ~/Public/code/vue/chrome-media-catcher
+   chrome-media-catcher（克隆得到的目录）
    ```
 
 6. 复制扩展ID（类似 `abcdefghijklmnopabcdefghijlkmnop`）
@@ -61,7 +61,7 @@ python3 --version
 为了让扩展能够调用本地 FFmpeg，需要安装 Native Host：
 
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher/native_host
+cd chrome-media-catcher/native_host
 chmod +x tools/install.sh
 ./tools/install.sh
 ```
@@ -74,7 +74,7 @@ chmod +x tools/install.sh
 📋 安装摘要：
    FFmpeg: 6.0.0...
    Python: Python 3.11...
-   Native Host: ~/Library/Application Support/...
+   Native Host: ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/...
    扩展ID: abcdefghijklmnop...
 ```
 
@@ -132,7 +132,7 @@ chmod +x tools/install.sh
 
 **解决方案：**
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher/native_host
+cd chrome-media-catcher/native_host
 ./tools/install.sh  # 重新安装
 ```
 
@@ -181,7 +181,7 @@ sudo apt install ffmpeg
 **解决方案：**
 1. 使用独立的转换脚本：
    ```bash
-   cd ~/Public/code/vue/chrome-media-catcher
+   cd chrome-media-catcher
    python3 tools/stream-to-mp4.py <视频URL> -o output.mp4
    ```
 
@@ -242,7 +242,7 @@ python3 tools/stream-to-mp4.py --batch urls.txt
 项目提供了 `tools/stream-to-mp4.py` 脚本，可以在命令行直接使用：
 
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher
+cd chrome-media-catcher
 
 # 查看帮助
 python3 tools/stream-to-mp4.py --help
@@ -262,7 +262,7 @@ python3 tools/stream-to-mp4.py --batch urls.txt -d ./output
 如果重新加载了扩展，扩展ID会变化，需要更新 Native Host 配置：
 
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher/native_host
+cd chrome-media-catcher/native_host
 ./update_extension_id.sh
 ```
 
@@ -281,7 +281,7 @@ cd ~/Public/code/vue/chrome-media-catcher/native_host
 使用此清单确认所有组件已正确安装：
 
 - [ ] Chrome 已安装
-- [ ] 项目已下载到 `~/Public/code/vue/chrome-media-catcher`
+- [ ] 项目已下载到本地任意目录（下称「项目根目录」）
 - [ ] 扩展已加载到 Chrome（`chrome://extensions/`）
 - [ ] FFmpeg 已安装（运行 `ffmpeg -version`）
 - [ ] Python 3 已安装（运行 `python3 --version`）

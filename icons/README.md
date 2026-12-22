@@ -37,8 +37,8 @@
 修改 `icon.svg` 后，运行项目根目录的渲染脚本一键重出三尺寸 RGBA PNG：
 
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher
-node render-icons.mjs
+cd chrome-media-catcher
+node tools/render-icons.mjs
 ```
 
 ### 渲染流程
@@ -88,7 +88,7 @@ node render-icons.mjs
 
 1. 插件图标为 RGBA PNG，圆角外完全透明（勿再用无透明通道的工具重新生成；
    历史教训：旧版 Pillow 脚本输出 RGB 无透明通道，曾导致圆角白边，该脚本已移除）
-2. SVG 文件是唯一设计源，修改后运行 `node render-icons.mjs` 重新渲染
+2. SVG 文件是唯一设计源，修改后运行 `node tools/render-icons.mjs` 重新渲染
 3. 修改图标后需重新加载插件才能看到效果
 4. 占位图路径在 popup.js 中配置（相对路径）
 

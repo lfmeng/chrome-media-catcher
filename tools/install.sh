@@ -7,7 +7,7 @@ echo "   Chrome 媒体资源捕获器 - 快速安装"
 echo "=========================================="
 echo ""
 
-PROJECT_DIR="~/Public/code/vue/chrome-media-catcher"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "📁 项目位置: $PROJECT_DIR"
 echo ""

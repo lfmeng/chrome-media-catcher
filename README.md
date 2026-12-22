@@ -163,7 +163,7 @@ Native Host 是连接 Chrome 扩展和本地 FFmpeg 的桥梁：
 
 **方法1：使用项目提供的 Python 脚本**
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher
+cd chrome-media-catcher
 python3 tools/stream-to-mp4.py https://example.com/video.m3u8 -o output.mp4
 ```
 
@@ -423,7 +423,7 @@ MIT License
 
 ## 👨‍💻 作者
 
-hyf0
+lfmeng
 
 ## 🙏 致谢
 

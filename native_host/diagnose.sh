@@ -29,7 +29,7 @@ echo ""
 
 # 3. 检查 Python 脚本
 echo "3️⃣ 检查 Python 脚本:"
-SCRIPT_PATH="~/Public/code/vue/chrome-media-catcher/native_host/ffmpeg_host.py"
+SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ffmpeg_host.py"
 if [ -f "$SCRIPT_PATH" ]; then
     echo "   ✅ 脚本文件存在"
     echo "   路径: $SCRIPT_PATH"

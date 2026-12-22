@@ -16,13 +16,13 @@ brew install ffmpeg
 1. 打开 Chrome，访问 `chrome://extensions/`
 2. 开启右上角的「开发者模式」
 3. 点击「加载已解压的扩展程序」
-4. 选择项目文件夹：`~/Public/code/vue/chrome-media-catcher`
+4. 选择项目文件夹（克隆得到的 `chrome-media-catcher` 目录）
 5. 复制显示的扩展ID（32位字符，类似：`abcdefghijklmnopqrstuvwxy...`）
 
 ### 第3步：配置 Native Host
 
 ```bash
-cd ~/Public/code/vue/chrome-media-catcher/native_host
+cd chrome-media-catcher/native_host
 
 # 运行自动配置脚本
 ./setup.sh
@@ -53,7 +53,7 @@ cd ~/Public/code/vue/chrome-media-catcher/native_host
 - `setup.sh` - 自动安装和配置脚本（会自动安装FFmpeg、Python、配置Native Host）
 - `update_extension_id.sh` - 更新扩展ID的脚本
 - `ffmpeg_host.py` - Native Host 主程序（调用本地FFmpeg）
-- `com.chrome.media.catcher.ffmpeg.json` - Native Messaging 配置文件
+- `com.chrome.media.catcher.ffmpeg.json` - Native Messaging 配置模板（`path` 占位符由安装脚本自动注入真实路径）
 
 ### 工作原理
 
@@ -105,7 +105,8 @@ rm ~/.config/google-chrome/NativeMessagingHosts/com.chrome.media.catcher.ffmpeg.
 安装完成后，可以测试 Native Host 是否工作：
 
 ```bash
-echo '{"action":"test"}' | python3 ~/Public/code/vue/chrome-media-catcher/native_host/ffmpeg_host.py
+cd chrome-media-catcher
+echo '{"action":"test"}' | python3 native_host/ffmpeg_host.py
 ```
 
 应该返回 JSON 响应。

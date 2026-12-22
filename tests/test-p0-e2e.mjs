@@ -19,11 +19,12 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { findChromeBin } from './chrome-bin.mjs';
 
 const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname)); // tests/ 的父级 = 项目根
 // Chrome for Testing（Playwright 缓存中的自动化构建）：品牌 Chrome 137+ 已移除
 // 命令行加载扩展能力（--load-extension 被静默忽略），CfT 仍支持
-const CHROME = '~/Library/Caches/ms-playwright/chromium-1248/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const CHROME = findChromeBin(); // CHROME_BIN 环境变量 > 系统 Chrome > Playwright 缓存
 const PORT = 8899;
 const URLBASE = `http://127.0.0.1:${PORT}`;
 

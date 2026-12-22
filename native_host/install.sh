@@ -91,7 +91,8 @@ TEMP_CONFIG="$PROJECT_DIR/native_host/com.chrome.media.catcher.ffmpeg.temp.json"
 echo ""
 echo "📝 生成配置文件..."
 
-cat "$CONFIG_FILE" | sed "s|\"chrome-extension://\\*/\"|\"chrome-extension://$EXTENSION_ID/\"|" > "$TEMP_CONFIG"
+HOST_SCRIPT="$PROJECT_DIR/native_host/ffmpeg_host.py"
+sed -e "s|\"chrome-extension://\\*/\"|\"chrome-extension://$EXTENSION_ID/\"|" -e "s|__FFMPEG_HOST_PATH__|$HOST_SCRIPT|g" "$CONFIG_FILE" > "$TEMP_CONFIG"
 
 # 复制配置文件到Chrome目录
 cp "$TEMP_CONFIG" "$CONFIG_DIR/com.chrome.media.catcher.ffmpeg.json"

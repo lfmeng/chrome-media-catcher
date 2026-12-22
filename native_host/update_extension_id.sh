@@ -27,7 +27,8 @@ else
 fi
 
 # 读取配置文件并更新扩展ID
-cat "$CONFIG_FILE" | sed "s|\"chrome-extension://\*/\"|\"chrome-extension://$EXTENSION_ID/\"|" > "$CONFIG_DIR/com.chrome.media.catcher.ffmpeg.json"
+HOST_SCRIPT="$PROJECT_DIR/native_host/ffmpeg_host.py"
+sed -e "s|\"chrome-extension://\*/\"|\"chrome-extension://$EXTENSION_ID/\"|" -e "s|__FFMPEG_HOST_PATH__|$HOST_SCRIPT|g" "$CONFIG_FILE" > "$CONFIG_DIR/com.chrome.media.catcher.ffmpeg.json"
 
 echo "✅ 扩展ID已更新"
 echo ""

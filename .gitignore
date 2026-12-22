@@ -67,3 +67,6 @@ final-*.html
 # Tool runtime dirs
 .v2c/
 .video_agent/
+
+# Claude local settings
+.claude/settings.local.json
