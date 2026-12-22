@@ -114,9 +114,9 @@ https://pbs.twimg.com/media/XXX?format=png
 ℹ️  不同格式：保留为两个不同的资源
 ```
 
-## 🧪 测试结果
+## 🧪 标准化行为验证结论
 
-运行 `node test-url-normalization.js` 的结果：
+（开发期一次性验证脚本已移除，以下为当时验证结论，现行逻辑以 src/content.js 为准）
 
 ```
 ✅ 通过: 10 / 10
@@ -259,10 +259,7 @@ try {
 
 3. **参数差异**：确认不同URL只是参数不同，路径完全相同
 
-4. **运行测试**：
-   ```bash
-   node test-url-normalization.js
-   ```
+4. **回归验证**：由图片去重 E2E（`test-image-dedup-e2e.mjs`）覆盖 URL 投递链路
 
 如果仍有问题，请提供：
 - 原始URL

@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const ROOT = path.dirname(new URL(import.meta.url).pathname);
+const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname)); // tests/ 的父级 = 项目根
 // Chrome for Testing（Playwright 缓存中的自动化构建）：品牌 Chrome 137+ 已移除
 // 命令行加载扩展能力（--load-extension 被静默忽略），CfT 仍支持
 const CHROME = '~/Library/Caches/ms-playwright/chromium-1248/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';

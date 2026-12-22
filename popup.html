@@ -6,7 +6,7 @@
   <title>媒体资源捕获器</title>
   <link rel="stylesheet" href="popup.css">
   <!-- hls.js 库用于播放 HLS 流媒体（Manifest V3 禁止加载远程脚本，必须本地打包） -->
-  <script src="hls.min.js"></script>
+  <script src="lib/hls.min.js"></script>
 </head>
 <body>
   <div class="container">
@@ -171,10 +171,10 @@
     </div>
   </div>
 
-  <script src="jszip.min.js"></script>
-  <script src="stream-downloader.js"></script>
-  <script src="stream-group-helper.js"></script>
-  <script src="image-classifier.js"></script>
+  <script src="lib/jszip.min.js"></script>
+  <script src="src/stream-downloader.js"></script>
+  <script src="src/stream-group-helper.js"></script>
+  <script src="src/image-classifier.js"></script>
   <script src="src/image-dedup.js"></script>
   <script src="src/image-quality.js"></script>
   <script src="popup.js"></script>

@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const ROOT = path.dirname(new URL(import.meta.url).pathname);
+const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname)); // tools/ 的父级 = 项目根
 const SVG_PATH = path.join(ROOT, 'icons', 'icon.svg');
 const CHROME = '~/Library/Caches/ms-playwright/chromium-1248/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
 const SIZES = [16, 48, 128];

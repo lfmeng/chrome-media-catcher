@@ -88,8 +88,8 @@
 6. **重要：安装 Native Host**（用于 FFmpeg 转换）
    ```bash
    cd native_host
-   chmod +x install.sh
-   ./install.sh
+   chmod +x tools/install.sh
+   ./tools/install.sh
    ```
 
    按照提示输入你的扩展ID（在 `chrome://extensions/` 页面查看）
@@ -164,7 +164,7 @@ Native Host 是连接 Chrome 扩展和本地 FFmpeg 的桥梁：
 **方法1：使用项目提供的 Python 脚本**
 ```bash
 cd ~/Public/code/vue/chrome-media-catcher
-python3 stream-to-mp4.py https://example.com/video.m3u8 -o output.mp4
+python3 tools/stream-to-mp4.py https://example.com/video.m3u8 -o output.mp4
 ```
 
 **方法2：直接使用 FFmpeg**
@@ -264,38 +264,41 @@ ffmpeg -i input.m4s -c copy -bsf:a aac_adtstoasc output.mp4
 
 ```
 chrome-media-catcher/
-├── manifest.json              # 插件配置文件
-├── popup.html                 # 弹窗界面
-├── popup.css                  # 样式文件
-├── popup.js                   # 弹窗逻辑（主控制器）
-├── stream-downloader.js       # 流媒体下载和转换核心
-├── stream-group-helper.js     # 流媒体分组助手
-├── stream-to-mp4.py           # 独立的流转换脚本（可直接使用）
-├── src/
-│   ├── background.js          # 后台服务
-│   └── content.js             # 内容脚本（注入网页）
-├── native_host/               # Native Host 相关文件
-│   ├── ffmpeg_host.py         # Python Native Host 主程序
-│   ├── com.chrome.media.catcher.ffmpeg.json  # Native Host 配置
-│   ├── install.sh             # Native Host 安装脚本
-│   ├── update_extension_id.sh # 更新扩展ID脚本
-│   └── setup.sh               # 设置脚本
-├── icons/                     # 图标文件
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
-└── README.md                  # 项目说明（本文件）
+├── manifest.json              # 插件配置文件（MV3）
+├── background.js              # Service Worker（媒体检测/认证下载/消息路由）
+├── popup.html / popup.js / popup.css  # 弹窗界面（捕获列表、去重面板）
+├── README.md / CHANGELOG.md   # 项目说明与变更日志
+├── src/                       # 页面与功能模块
+│   ├── content.js             # 内容脚本（网络检测转发、DOM 监听、ACK 补投）
+│   ├── image-dedup.js         # 图片去重算法（SHA-256/pHash/dHash/分组）
+│   ├── image-quality.js       # 高清优选评分
+│   ├── image-classifier.js    # 图片分类（图标/头像/内容图）
+│   ├── stream-downloader.js   # 流媒体下载与转换核心
+│   └── stream-group-helper.js # 流媒体分组助手
+├── lib/                       # 第三方库
+│   ├── hls.min.js
+│   └── jszip.min.js
+├── icons/                     # 图标（icon.svg 为设计源）
+├── native_host/               # FFmpeg Native Host（安装/主程序/配置）
+├── docs/                      # 技术文档（安装指南/功能机制/清理准则）
+├── tests/                     # 自动化测试（算法单测 + 真实 Chrome E2E）
+└── tools/                     # 开发与使用工具
+    ├── install.sh             # 扩展加载指引脚本
+    ├── render-icons.mjs       # 图标渲染（SVG → RGBA PNG）
+    └── stream-to-mp4.py       # 独立流转换 CLI
 ```
 
 ### 核心文件说明
 
 | 文件 | 作用 | 关键功能 |
 |------|------|---------|
-| `popup.js` | 主控制器 | 媒体捕获、UI更新、批量操作 |
-| `stream-downloader.js` | 流转换引擎 | FFmpeg集成、进度反馈、格式检测 |
-| `ffmpeg_host.py` | Native Host | Python脚本、FFmpeg调用、进度解析 |
-| `content.js` | 网页注入 | 网络拦截、DOM监听 |
-| `stream-to-mp4.py` | 独立工具 | 可直接在命令行使用 |
+| `popup.js` | 主控制器 | 媒体捕获、UI更新、批量操作、增量去重调度 |
+| `background.js` | Service Worker | 媒体检测、认证头下载、消息路由 |
+| `src/stream-downloader.js` | 流转换引擎 | FFmpeg集成、进度反馈、格式检测 |
+| `src/image-dedup.js` | 去重算法 | SHA-256/pHash 分层判定、banding 候选索引 |
+| `native_host/ffmpeg_host.py` | Native Host | Python脚本、FFmpeg调用、进度解析 |
+| `src/content.js` | 网页注入 | 检测消息接收、DOM监听、捕获补投 |
+| `tools/stream-to-mp4.py` | 独立工具 | 可直接在命令行使用 |
 
 ## 🔧 配置选项
 
@@ -344,7 +347,7 @@ chrome-media-catcher/
 | CORS 限制可能导致部分资源无法获取 | 跨域资源下载失败 | 使用 Native Host FFmpeg 转换 |
 | 视频缩略图生成可能失败 | 显示默认图标 | 不影响视频下载 |
 | M4S 格式需要 FFmpeg | 无降级方案 | 安装 FFmpeg 和 Native Host |
-| 长时间转换可能超时 | 大视频转换失败 | 使用独立的 `stream-to-mp4.py` 脚本 |
+| 长时间转换可能超时 | 大视频转换失败 | 使用独立的 `tools/stream-to-mp4.py` 脚本 |
 
 ## 🎯 使用场景
 
@@ -402,7 +405,7 @@ chrome-media-catcher/
 
 - 📚 **文档完善**
   - 添加详细的 FFmpeg 集成说明
-  - 新增独立转换工具 `stream-to-mp4.py`
+  - 新增独立转换工具 `tools/stream-to-mp4.py`
   - 完善 Native Host 安装指南
 
 ### v1.0.0 (2024-01-29)

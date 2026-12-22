@@ -29,8 +29,8 @@ const section = (name) => {
 
 let passed = 0, failed = 0;
 
-const dedup = require('./src/image-dedup.js');
-const quality = require('./src/image-quality.js');
+const dedup = require('../src/image-dedup.js');
+const quality = require('../src/image-quality.js');
 
 // ============================================================
 // 测试工具：合成灰度图案 → 统一缩放为算法所需的三种矩阵

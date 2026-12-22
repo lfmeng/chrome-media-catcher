@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const ROOT = __dirname;
+const ROOT = path.dirname(__dirname); // tests/ 的父级 = 项目根
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let passed = 0;
@@ -440,7 +440,7 @@ async function main() {
   {
     const sandbox = { window: {}, console: silentConsole };
     vm.createContext(sandbox);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'image-classifier.js'), 'utf8'), sandbox, { filename: 'image-classifier.js' });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/image-classifier.js'), 'utf8'), sandbox, { filename: 'src/image-classifier.js' });
     const classify = sandbox.window.imageClassifier.classifyImage;
 
     // 图标/Logo

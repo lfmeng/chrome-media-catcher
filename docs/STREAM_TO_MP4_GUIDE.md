@@ -2,7 +2,7 @@
 
 ## 📖 简介
 
-`stream-to-mp4.py` 是一个强大的命令行工具，用于将各种流媒体格式转换为标准 MP4 格式。
+`tools/stream-to-mp4.py` 是一个强大的命令行工具，用于将各种流媒体格式转换为标准 MP4 格式。
 
 ## ✨ 支持的格式
 
@@ -34,7 +34,7 @@ sudo apt install ffmpeg
 #### 1. 转换 m3u8 流
 
 ```bash
-python stream-to-mp4.py https://example.com/video.m3u8
+python tools/stream-to-mp4.py https://example.com/video.m3u8
 ```
 
 输出文件会自动命名为 `video.mp4`
@@ -42,13 +42,13 @@ python stream-to-mp4.py https://example.com/video.m3u8
 #### 2. 指定输出文件名
 
 ```bash
-python stream-to-mp4.py https://example.com/video.m3u8 -o myvideo.mp4
+python tools/stream-to-mp4.py https://example.com/video.m3u8 -o myvideo.mp4
 ```
 
 #### 3. 转换本地 TS 文件
 
 ```bash
-python stream-to-mp4.py video.ts -o output.mp4
+python tools/stream-to-mp4.py video.ts -o output.mp4
 ```
 
 #### 4. 批量转换
@@ -64,13 +64,13 @@ https://example.com/video3.m3u8
 然后运行：
 
 ```bash
-python stream-to-mp4.py --batch urls.txt
+python tools/stream-to-mp4.py --batch urls.txt
 ```
 
 #### 5. 批量转换并指定输出目录
 
 ```bash
-python stream-to-mp4.py --batch urls.txt -d ./output_videos
+python tools/stream-to-mp4.py --batch urls.txt -d ./output_videos
 ```
 
 ## 📋 完整参数说明
@@ -94,21 +94,21 @@ optional arguments:
 
 ```bash
 # 下载 HLS 流媒体
-python stream-to-mp4.py https://example.com/live/stream.m3u8 -o live_video.mp4
+python tools/stream-to-mp4.py https://example.com/live/stream.m3u8 -o live_video.mp4
 ```
 
 ### 场景 2：转换录制的 TS 文件
 
 ```bash
 # 转换电视录制的 TS 文件
-python stream-to-mp4.py recording.ts -o recording.mp4
+python tools/stream-to-mp4.py recording.ts -o recording.mp4
 ```
 
 ### 场景 3：批量下载课程视频
 
 ```bash
 # 创建 course_urls.txt 包含所有课程视频 URL
-python stream-to-mp4.py --batch course_urls.txt -d ./my_course
+python tools/stream-to-mp4.py --batch course_urls.txt -d ./my_course
 ```
 
 ## ⚙️ 技术细节
@@ -133,7 +133,7 @@ python stream-to-mp4.py --batch course_urls.txt -d ./my_course
 
 ## 🔧 与 Chrome 扩展配合使用
 
-`stream-to-mp4.py` 可以作为 chrome-media-catcher 扩展的补充工具：
+`tools/stream-to-mp4.py` 可以作为 chrome-media-catcher 扩展的补充工具：
 
 1. 使用扩展捕获视频流 URL
 2. 使用本工具转换为标准 MP4

@@ -28,7 +28,7 @@ required_files=(
     "popup.html"
     "popup.css"
     "popup.js"
-    "src/background.js"
+    "background.js"
     "src/content.js"
 )
 

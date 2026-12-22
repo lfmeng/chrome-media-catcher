@@ -83,11 +83,11 @@ node render-icons.mjs
 - **popup.js** - 占位图使用逻辑
 - **popup.css** - 占位图样式定义
 - **render-icons.mjs** - 图标渲染脚本（SVG → RGBA PNG）
-- **generate-icons.py** - 旧版 Pillow 脚本（已废弃，其 RGB 输出是白边根因）
 
 ## ⚠️ 注意事项
 
-1. 插件图标为 RGBA PNG，圆角外完全透明（勿再用无透明通道的工具重新生成）
+1. 插件图标为 RGBA PNG，圆角外完全透明（勿再用无透明通道的工具重新生成；
+   历史教训：旧版 Pillow 脚本输出 RGB 无透明通道，曾导致圆角白边，该脚本已移除）
 2. SVG 文件是唯一设计源，修改后运行 `node render-icons.mjs` 重新渲染
 3. 修改图标后需重新加载插件才能看到效果
 4. 占位图路径在 popup.js 中配置（相对路径）

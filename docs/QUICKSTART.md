@@ -62,8 +62,8 @@ python3 --version
 
 ```bash
 cd ~/Public/code/vue/chrome-media-catcher/native_host
-chmod +x install.sh
-./install.sh
+chmod +x tools/install.sh
+./tools/install.sh
 ```
 
 按照提示输入你的扩展ID（从第二步复制）
@@ -133,7 +133,7 @@ chmod +x install.sh
 **解决方案：**
 ```bash
 cd ~/Public/code/vue/chrome-media-catcher/native_host
-./install.sh  # 重新安装
+./tools/install.sh  # 重新安装
 ```
 
 ### 问题2：FFmpeg 转换失败
@@ -182,7 +182,7 @@ sudo apt install ffmpeg
 1. 使用独立的转换脚本：
    ```bash
    cd ~/Public/code/vue/chrome-media-catcher
-   python3 stream-to-mp4.py <视频URL> -o output.mp4
+   python3 tools/stream-to-mp4.py <视频URL> -o output.mp4
    ```
 
 2. 检查视频 URL 是否可访问
@@ -220,13 +220,13 @@ sudo apt install ffmpeg
 
 ```bash
 # 转换单个视频
-python3 stream-to-mp4.py https://example.com/video.m3u8
+python3 tools/stream-to-mp4.py https://example.com/video.m3u8
 
 # 指定输出文件名
-python3 stream-to-mp4.py https://example.com/video.m3u8 -o myvideo.mp4
+python3 tools/stream-to-mp4.py https://example.com/video.m3u8 -o myvideo.mp4
 
 # 批量转换
-python3 stream-to-mp4.py --batch urls.txt
+python3 tools/stream-to-mp4.py --batch urls.txt
 ```
 
 ### 技巧5：查看转换日志
@@ -239,22 +239,22 @@ python3 stream-to-mp4.py --batch urls.txt
 
 ### 使用独立的转换工具
 
-项目提供了 `stream-to-mp4.py` 脚本，可以在命令行直接使用：
+项目提供了 `tools/stream-to-mp4.py` 脚本，可以在命令行直接使用：
 
 ```bash
 cd ~/Public/code/vue/chrome-media-catcher
 
 # 查看帮助
-python3 stream-to-mp4.py --help
+python3 tools/stream-to-mp4.py --help
 
 # 转换 m3u8
-python3 stream-to-mp4.py https://example.com/video.m3u8
+python3 tools/stream-to-mp4.py https://example.com/video.m3u8
 
 # 转换本地 TS 文件
-python3 stream-to-mp4.py ./video.ts -o output.mp4
+python3 tools/stream-to-mp4.py ./video.ts -o output.mp4
 
 # 批量转换（创建 urls.txt，每行一个URL）
-python3 stream-to-mp4.py --batch urls.txt -d ./output
+python3 tools/stream-to-mp4.py --batch urls.txt -d ./output
 ```
 
 ### 更新扩展ID
@@ -272,7 +272,7 @@ cd ~/Public/code/vue/chrome-media-catcher/native_host
 
 1. **查看日志** - 打开 Chrome 开发者工具（F12）查看 Console
 2. **检查 FFmpeg** - 运行 `ffmpeg -version` 确认已安装
-3. **检查 Native Host** - 运行 `./install.sh` 重新安装
+3. **检查 Native Host** - 运行 `./tools/install.sh` 重新安装
 4. **查看 README** - 阅读主 README.md 了解详细功能
 5. **提 Issue** - 在项目仓库提交问题
 
@@ -285,7 +285,7 @@ cd ~/Public/code/vue/chrome-media-catcher/native_host
 - [ ] 扩展已加载到 Chrome（`chrome://extensions/`）
 - [ ] FFmpeg 已安装（运行 `ffmpeg -version`）
 - [ ] Python 3 已安装（运行 `python3 --version`）
-- [ ] Native Host 已安装（运行 `./install.sh`）
+- [ ] Native Host 已安装（运行 `./tools/install.sh`）
 - [ ] 扩展ID 已配置到 Native Host
 
 全部打勾？恭喜，可以开始使用了！
